@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GHOST PAPER — AI Leak Detection &amp; Offline Distribution</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --ok: #22c55e;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 12px 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+    .tab-btn.active {
+      color: #0b1120;
+      background: var(--accent);
+    }
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 20px 60px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2, .card h3 { margin-top: 0; font-size: 16px; color: var(--text); }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+    .btn {
+      margin-top: 12px;
+      padding: 9px 16px;
+      border-radius: 7px;
+      border: none;
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #293548; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1; min-width: 120px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .EXACT_MATCH, .CRITICAL { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--danger); }
+    .PARAPHRASED_LEAK, .HIGH { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid var(--warn); }
+    .SUSPICIOUS, .MEDIUM { background: rgba(234, 179, 8, 0.15); color: #fde047; border: 1px solid #eab308; }
+    .NO_LEAK, .LOW, .VALID { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid var(--ok); }
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
+    th { background: var(--surface-2); color: var(--muted); }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .countdown-box {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--warn);
+      padding: 12px;
+      text-align: center;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid var(--warn);
+      border-radius: 8px;
+      margin: 12px 0;
+    }
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { border: none; background: #fff; }
+      pre { background: #fff; color: #000; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GHOST PAPER <span class="pill">AI Leak Detection &amp; Offline System</span></h1>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div class="pill" id="auth-badge">Role: Demo Mode</div>
+      <button class="btn btn-secondary" style="margin:0;padding:6px 12px;font-size:12px;" onclick="toggleLoginModal()">Switch User / Login</button>
+      <button class="btn btn-secondary" id="logout-btn" style="margin:0;padding:6px 12px;font-size:12px;display:none;" onclick="doLogout()">Logout</button>
+      <div class="pill" id="api-health">Checking API...</div>
+    </div>
+  </header>
+
+  <div id="login-modal" style="display:none;background:var(--surface);border-bottom:1px solid var(--border);padding:16px 28px;">
+    <div style="max-width:1120px;margin:0 auto;display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+      <div style="flex:1;min-width:160px;">
+        <label style="margin-top:0;">Username (sender, shop1, shop2)</label>
+        <input id="auth-user" placeholder="sender, shop1 or shop2" />
+      </div>
+      <div style="flex:1;min-width:160px;">
+        <label style="margin-top:0;">Password</label>
+        <input id="auth-pass" type="password" placeholder="Password" />
+      </div>
+      <button class="btn" style="margin:0;" onclick="doLogin()">Log in</button>
+      <button class="btn btn-secondary" style="margin:0;" onclick="quickLogin('sender','sender123')">Demo: sender</button>
+      <button class="btn btn-secondary" style="margin:0;" onclick="quickLogin('shop1','shop1123')">Demo: shop1 (CENTRE-01)</button>
+      <button class="btn btn-secondary" style="margin:0;" onclick="quickLogin('shop2','shop2123')">Demo: shop2 (CENTRE-02)</button>
+      <span id="auth-msg" style="font-size:13px;color:var(--warn);"></span>
+    </div>
+  </div>
+
+  <nav>
+    <button class="tab-btn active" onclick="switchTab('leak', this)">1. AI Leak Detection</button>
+    <button class="tab-btn" onclick="switchTab('offline', this)">2. Offline .ghostpkg &amp; Tokens</button>
+    <button class="tab-btn" onclick="switchTab('pipeline', this)">3. Secure Distribution (Shamir + Time-Lock)</button>
+    <button class="tab-btn" onclick="switchTab('watermark', this)">4. Watermark Tracer</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: AI LEAK DETECTION -->
+    <section id="tab-leak" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Reference &amp; Suspect Questions</h2>
+          <div class="row">
+            <div>
+              <label>Exam ID</label>
+              <input id="ld-exam" value="EXAM-CS201-2026" />
+            </div>
+            <div>
+              <label>Subject</label>
+              <input id="ld-subject" value="Computer Science" />
+            </div>
+            <div>
+              <label>Centre ID (optional)</label>
+              <input id="ld-centre" value="CENTRE-BLR-01" />
+            </div>
+          </div>
+          <label>Official Reference Questions (one per line)</label>
+          <textarea id="ld-ref">Explain the difference between a process and a thread in operating systems.
+What is the worst-case time complexity of quicksort and when does it occur?
+Describe the four Coffman conditions required for a deadlock to occur.</textarea>
+
+          <label>Suspect Leaked Questions (one per line; invisible watermarks are auto-traced)</label>
+          <textarea id="ld-sus">Explain the difference between a process and a thread in operating systems.
+List the four necessary conditions for deadlock according to Coffman.
+How does DNS resolve a domain name to an IP address?</textarea>
+
+          <div class="row">
+            <div>
+              <label>Exact Threshold</label>
+              <input id="ld-t-exact" type="number" step="0.01" min="0" max="1" value="0.95" />
+            </div>
+            <div>
+              <label>Paraphrase Threshold</label>
+              <input id="ld-t-para" type="number" step="0.01" min="0" max="1" value="0.72" />
+            </div>
+            <div>
+              <label>Suspicious Threshold</label>
+              <input id="ld-t-susp" type="number" step="0.01" min="0" max="1" value="0.55" />
+            </div>
+          </div>
+
+          <button class="btn" onclick="runLeakDetect()">Run Semantic Leak Detection (all-MiniLM-L6-v2)</button>
+        </div>
+
+        <div class="card">
+          <h2>Investigation Report</h2>
+          <div id="ld-status" style="color: var(--muted); font-size: 14px;">
+            Run leak detection to view semantic similarity scores, traced watermarks, and recommendations.
+          </div>
+          <div id="ld-results" style="display:none;">
+            <div class="stat-grid" id="ld-stats"></div>
+            <div id="ld-traced" style="margin-bottom: 12px;"></div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Suspect</th>
+                  <th>Classification</th>
+                  <th>Score</th>
+                  <th>Best Match</th>
+                  <th>Traced</th>
+                </tr>
+              </thead>
+              <tbody id="ld-tbody"></tbody>
+            </table>
+            <div class="row" style="margin-top: 12px;">
+              <button class="btn btn-secondary" onclick="downloadReport('html')">Download HTML Report</button>
+              <button class="btn btn-secondary" onclick="downloadReport('md')">Download Markdown</button>
+              <button class="btn btn-secondary" onclick="downloadReport('json')">Download JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Quick Leak Check Against Active Uploaded Paper (<code>/api/detect</code>)</h2>
+        <p style="color:var(--muted);font-size:13px;margin-top:0;">
+          Checks suspect lines against the <strong>zero-plaintext</strong> vector embeddings &amp; salted hashes of the paper currently uploaded in Tab 3, protected by <code>X-API-Key</code>.
+        </p>
+        <div class="row">
+          <div>
+            <label>X-API-Key</label>
+            <input id="qd-apikey" placeholder="Auto-filled for sender/demo" />
+          </div>
+          <div style="flex:0 0 auto;align-self:end;">
+            <button class="btn btn-secondary" onclick="loadApiKey()">Refresh API Key</button>
+          </div>
+        </div>
+        <label>Suspect Text (one line per question)</label>
+        <textarea id="qd-text" placeholder="Paste suspected leaked questions here..."></textarea>
+        <button class="btn" onclick="runQuickDetect()">Check Against Uploaded Paper</button>
+        <pre id="qd-out" style="margin-top:12px;">Upload or ingest a paper in Tab 3 first, then run a check.</pre>
+      </div>
+    </section>
+
+    <!-- TAB 2: OFFLINE PACKAGE & TOKENS -->
+    <section id="tab-offline" class="panel">
+      <div class="card">
+        <h2>Step 1 — Authority Key Generation (Ed25519 + AES-256)</h2>
+        <button class="btn" onclick="genKeys()">Generate Keys</button>
+        <div class="row">
+          <div><label>Authority Private Key (Ed25519)</label><input id="off-priv" /></div>
+          <div><label>Authority Public Key (Ed25519)</label><input id="off-pub" /></div>
+          <div><label>AES-256 Key</label><input id="off-aes" /></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Step 2 — Create Encrypted .ghostpkg &amp; Signed Token</h2>
+          <div class="row">
+            <div><label>Exam ID</label><input id="off-exam" value="EXAM-PHY-2026" /></div>
+            <div><label>Target Centre ID</label><input id="off-centre" value="CENTRE-MUM-01" /></div>
+          </div>
+          <label>Paper Title</label>
+          <input id="off-title" value="Physics Midterm" />
+          <label>Questions (one per line)</label>
+          <textarea id="off-questions">State Newton's second law of motion.
+Derive the relation between escape velocity and orbital velocity.</textarea>
+          <button class="btn" onclick="createPackage()">Encrypt &amp; Sign Package</button>
+          <label>Generated Package (.ghostpkg) &amp; Token JSON</label>
+          <pre id="off-pkg-out">Not generated yet.</pre>
+        </div>
+
+        <div class="card">
+          <h2>Step 3 — Offline Centre Validation &amp; Decryption</h2>
+          <label>Expected Centre ID (at exam centre)</label>
+          <input id="off-expected-centre" value="CENTRE-MUM-01" />
+          <button class="btn btn-ok" onclick="validatePackage()">Validate Token, Centre ID &amp; Decrypt</button>
+          <label>Validation Result</label>
+          <pre id="off-val-out">Waiting for validation...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SECURE DISTRIBUTION PIPELINE -->
+    <section id="tab-pipeline" class="panel">
+      <div class="grid-2">
+        <div class="card no-print" id="pip-ingest-card">
+          <h2>1. Ingest &amp; Obfuscate (Real + Decoys + 2-of-3 Shamir)</h2>
+          <div class="row" style="margin-bottom:8px;">
+            <button class="btn btn-secondary" style="margin:0;" onclick="setIngestMode('text')">Paste Text Mode</button>
+            <button class="btn btn-secondary" style="margin:0;" onclick="setIngestMode('file')">Upload .txt Files Mode</button>
+          </div>
+          <div class="row">
+            <div><label>Exam ID</label><input id="pip-exam" value="EXAM-SEC-2026" /></div>
+            <div><label>Subject</label><input id="pip-subject" value="Cybersecurity" /></div>
+            <div><label>Delay (seconds)</label><input id="pip-delay" type="number" min="1" value="5" /></div>
+          </div>
+          <label>Allowed Centres (comma-separated)</label>
+          <input id="pip-centres" value="CENTRE-01,CENTRE-02" />
+
+          <div id="pip-mode-text">
+            <label>Real Exam Paper (one question per line)</label>
+            <textarea id="pip-real">Explain public-key infrastructure and certificate revocation.
+Compare AES-GCM and ChaCha20-Poly1305 authenticated encryption.</textarea>
+            <label>Decoy Papers (separate multiple decoys with --- on its own line)</label>
+            <textarea id="pip-decoys">Describe the water cycle in detail.
+List five renewable energy sources.
+---
+Summarize the causes of the Industrial Revolution.
+Explain photosynthesis in C3 plants.</textarea>
+            <button class="btn" onclick="ingestPipeline()">Encrypt Bundle &amp; Split Key (2-of-3 Shamir)</button>
+          </div>
+
+          <div id="pip-mode-file" style="display:none;">
+            <label>Real Paper (.txt, one question per line)</label>
+            <input id="pip-real-file" type="file" accept=".txt" />
+            <label>Decoy Papers (.txt, select one or more)</label>
+            <input id="pip-decoy-files" type="file" accept=".txt" multiple />
+            <button class="btn" onclick="uploadPipelineFiles()">Upload, Encrypt &amp; Split Key (2-of-3 Shamir)</button>
+          </div>
+        </div>
+
+        <div class="card no-print" id="pip-centre-notice" style="display:none;">
+          <h2>1. Exam Paper Ingest</h2>
+          <p style="color:var(--muted);">
+            You are logged in as a print centre (<code id="pip-centre-role-label"></code>). Uploading or replacing exam papers is restricted to <code>sender</code>.
+          </p>
+        </div>
+
+        <div class="card no-print">
+          <h2>2. Synchronized Dual-Admin Unlock &amp; Time-Lock</h2>
+          <div id="pip-status-box">
+            <p style="color:var(--muted);">No bundle ingested yet.</p>
+          </div>
+          <div class="row">
+            <button class="btn" id="btn-approve-sender" onclick="approvePipeline('sender')">Approve as Sender Admin</button>
+            <button class="btn btn-secondary" id="btn-approve-centre" onclick="approveAsSelectedCentre()">Approve as Centre Admin</button>
+            <button class="btn btn-danger" onclick="cancelPipeline()">Cancel Release</button>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <div>
+              <label>Centre ID for Unlock / View</label>
+              <input id="pip-centre-select" value="CENTRE-01" />
+            </div>
+            <div style="align-self:end;">
+              <button class="btn btn-ok" id="btn-unlock-centre" onclick="unlockCentre()">Unlock &amp; View Watermarked Paper</button>
+            </div>
+          </div>
+          <div id="pip-apikey-box" style="margin-top:14px;font-size:12px;color:var(--muted);"></div>
+        </div>
+      </div>
+
+      <div class="card" id="pip-viewer" style="display:none;">
+        <div class="row no-print" style="justify-content:space-between;">
+          <h2 style="margin:0;">Restricted Read-Only / Print-Only Centre Copy</h2>
+          <button class="btn btn-secondary" onclick="window.print()">Print Exam Paper</button>
+        </div>
+        <p id="pip-viewer-meta" style="color:var(--muted); font-size:13px;"></p>
+        <pre id="pip-viewer-text" style="user-select:none;"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 4: WATERMARK TRACER -->
+    <section id="tab-watermark" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Embed Invisible Zero-Width Watermark</h2>
+          <label>Centre ID</label>
+          <input id="wm-centre" value="CENTRE-BLR-01" />
+          <label>Question Text</label>
+          <textarea id="wm-in">Explain the difference between a process and a thread in operating systems.</textarea>
+          <button class="btn" onclick="embedWatermark()">Embed Watermark</button>
+          <label>Watermarked Output (copy &amp; paste into Leak Detection or Tracer)</label>
+          <textarea id="wm-out" readonly></textarea>
+        </div>
+        <div class="card">
+          <h2>Forensic Watermark Tracer</h2>
+          <label>Paste Leaked Text to Trace Source Centre</label>
+          <textarea id="wm-trace-in" placeholder="Paste suspected leaked text here..."></textarea>
+          <button class="btn btn-ok" onclick="traceWatermark()">Trace Watermark</button>
+          <label>Traced Centres</label>
+          <pre id="wm-trace-out">No text traced yet.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let lastReport = null;
+    let lastPkgBundle = null;
+    let pollTimer = null;
+    let currentAuth = { authenticated: false, username: null, role: 'demo', centre_id: null };
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function toggleLoginModal() {
+      const m = document.getElementById('login-modal');
+      m.style.display = m.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function refreshAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        currentAuth = await res.json();
+      } catch {
+        currentAuth = { authenticated: false, username: null, role: 'demo', centre_id: null };
+      }
+      applyAuthUI();
+    }
+
+    function applyAuthUI() {
+      const badge = document.getElementById('auth-badge');
+      const logoutBtn = document.getElementById('logout-btn');
+      const ingestCard = document.getElementById('pip-ingest-card');
+      const centreNotice = document.getElementById('pip-centre-notice');
+      const btnSender = document.getElementById('btn-approve-sender');
+      const btnCentre = document.getElementById('btn-approve-centre');
+      const btnUnlock = document.getElementById('btn-unlock-centre');
+      const centreInput = document.getElementById('pip-centre-select');
+
+      if (!currentAuth.authenticated) {
+        badge.textContent = 'Role: Demo Mode';
+        logoutBtn.style.display = 'none';
+        ingestCard.style.display = 'block';
+        centreNotice.style.display = 'none';
+        btnSender.style.display = 'inline-flex';
+        btnCentre.style.display = 'inline-flex';
+        btnUnlock.style.display = 'inline-flex';
+        centreInput.readOnly = false;
+        loadApiKey();
+        return;
+      }
+
+      logoutBtn.style.display = 'inline-flex';
+      if (currentAuth.role === 'sender') {
+        badge.textContent = `Logged in: ${currentAuth.username} (Sender)`;
+        ingestCard.style.display = 'block';
+        centreNotice.style.display = 'none';
+        btnSender.style.display = 'inline-flex';
+        btnCentre.style.display = 'none';
+        btnUnlock.style.display = 'none';
+        centreInput.readOnly = false;
+        loadApiKey();
+      } else {
+        badge.textContent = `Logged in: ${currentAuth.username} (${currentAuth.centre_id})`;
+        ingestCard.style.display = 'none';
+        centreNotice.style.display = 'block';
+        document.getElementById('pip-centre-role-label').textContent = `${currentAuth.username} → ${currentAuth.centre_id}`;
+        btnSender.style.display = 'none';
+        btnCentre.style.display = 'inline-flex';
+        btnUnlock.style.display = 'inline-flex';
+        centreInput.value = currentAuth.centre_id;
+        centreInput.readOnly = true;
+        document.getElementById('pip-apikey-box').textContent = '';
+      }
+    }
+
+    async function doLogin() {
+      const username = document.getElementById('auth-user').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      const msg = document.getElementById('auth-msg');
+      msg.textContent = '';
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.detail || 'Login failed';
+        return;
+      }
+      document.getElementById('login-modal').style.display = 'none';
+      await refreshAuth();
+      const st = await fetch('/api/pipeline/status');
+      if (st.ok) renderPipelineStatus(await st.json());
+    }
+
+    function quickLogin(u, p) {
+      document.getElementById('auth-user').value = u;
+      document.getElementById('auth-pass').value = p;
+      doLogin();
+    }
+
+    async function doLogout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      document.getElementById('pip-viewer').style.display = 'none';
+      await refreshAuth();
+    }
+
+    async function loadApiKey() {
+      try {
+        const res = await fetch('/api/auth/api-key');
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('qd-apikey').value = data.api_key || '';
+        document.getElementById('pip-apikey-box').innerHTML =
+          `Zero-Plaintext Index: <strong>${data.indexed_questions}</strong> question(s) indexed | <code>X-API-Key</code>: <code>${escapeHtml(data.api_key)}</code>`;
+      } catch {}
+    }
+
+    async function runQuickDetect() {
+      const apiKey = document.getElementById('qd-apikey').value.trim();
+      const text = document.getElementById('qd-text').value;
+      const out = document.getElementById('qd-out');
+      const res = await fetch('/api/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function setIngestMode(mode) {
+      document.getElementById('pip-mode-text').style.display = mode === 'text' ? 'block' : 'none';
+      document.getElementById('pip-mode-file').style.display = mode === 'file' ? 'block' : 'none';
+    }
+
+    async function uploadPipelineFiles() {
+      const realInput = document.getElementById('pip-real-file');
+      const decoyInput = document.getElementById('pip-decoy-files');
+      if (!realInput.files.length || !decoyInput.files.length) {
+        alert('Please select both a real paper .txt file and at least one decoy .txt file.');
+        return;
+      }
+      const fd = new FormData();
+      fd.append('exam_id', document.getElementById('pip-exam').value.trim());
+      fd.append('subject', document.getElementById('pip-subject').value.trim());
+      fd.append('allowed_centres', document.getElementById('pip-centres').value.trim());
+      fd.append('delay_seconds', document.getElementById('pip-delay').value || '10');
+      fd.append('real_file', realInput.files[0]);
+      for (const f of decoyInput.files) {
+        fd.append('decoy_files', f);
+      }
+      const res = await fetch('/api/pipeline/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || 'Upload failed');
+        return;
+      }
+      renderPipelineStatus(data);
+      loadApiKey();
+      startPolling();
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        const el = document.getElementById('api-health');
+        el.textContent = 'API: ' + (data.status || 'ok').toUpperCase();
+      } catch {
+        document.getElementById('api-health').textContent = 'API: OFFLINE';
+      }
+    }
+
+    async function runLeakDetect() {
+      const refLines = document.getElementById('ld-ref').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const susLines = document.getElementById('ld-sus').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const statusEl = document.getElementById('ld-status');
+      statusEl.textContent = 'Running semantic similarity with all-MiniLM-L6-v2...';
+
+      const payload = {
+        exam_id: document.getElementById('ld-exam').value.trim(),
+        subject: document.getElementById('ld-subject').value.trim(),
+        centre_id: document.getElementById('ld-centre').value.trim() || null,
+        reference_questions: refLines.map((t, i) => ({ question_id: 'Q' + (i + 1), text: t, section: 'A' })),
+        suspect_questions: susLines.map((t, i) => ({ suspect_id: 'SUS-' + (i + 1), text: t, source: 'portal_input' })),
+        thresholds: {
+          exact_threshold: parseFloat(document.getElementById('ld-t-exact').value),
+          paraphrase_threshold: parseFloat(document.getElementById('ld-t-para').value),
+          suspicious_threshold: parseFloat(document.getElementById('ld-t-susp').value),
+        },
+        include_formatted_reports: true,
+      };
+
+      const res = await fetch('/api/leak-detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        statusEl.textContent = 'Error: ' + (data.detail || res.statusText);
+        return;
+      }
+
+      lastReport = data;
+      const r = data.report;
+      const s = r.summary;
+      statusEl.innerHTML = `Report <code>${r.report_id}</code> &mdash; Overall Risk: <span class="badge ${s.overall_risk}">${s.overall_risk}</span>`;
+      document.getElementById('ld-results').style.display = 'block';
+
+      document.getElementById('ld-stats').innerHTML = `
+        <div class="stat"><div class="k">Exact Matches</div><div class="v">${s.exact_match_count}</div></div>
+        <div class="stat"><div class="k">Paraphrased</div><div class="v">${s.paraphrased_leak_count}</div></div>
+        <div class="stat"><div class="k">Suspicious</div><div class="v">${s.suspicious_count}</div></div>
+        <div class="stat"><div class="k">Leak Rate</div><div class="v">${s.leak_percentage}%</div></div>
+      `;
+
+      const traced = r.traced_centres && r.traced_centres.length
+        ? `<span class="badge EXACT_MATCH">Traced Watermark Centres: ${r.traced_centres.join(', ')}</span>`
+        : `<span style="color:var(--muted);font-size:13px;">No hidden centre watermarks detected in suspect text.</span>`;
+      document.getElementById('ld-traced').innerHTML = traced;
+
+      document.getElementById('ld-tbody').innerHTML = r.findings.map(f => `
+        <tr>
+          <td><code>${f.suspect_id}</code><br/>${escapeHtml(f.suspect_text)}</td>
+          <td><span class="badge ${f.classification}">${f.classification}</span></td>
+          <td>${f.highest_similarity.toFixed(4)}</td>
+          <td>${f.best_match ? `<code>${f.best_match.reference_question_id}</code>: ${escapeHtml(f.best_match.reference_text)}` : '—'}</td>
+          <td>${f.traced_centres.length ? f.traced_centres.join(', ') : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function downloadReport(fmt) {
+      if (!lastReport) return;
+      let content = '';
+      let mime = 'text/plain';
+      let ext = fmt;
+      if (fmt === 'html') { content = lastReport.html_report || ''; mime = 'text/html'; }
+      else if (fmt === 'md') { content = lastReport.markdown_report || ''; mime = 'text/markdown'; }
+      else { content = JSON.stringify(lastReport.report, null, 2); mime = 'application/json'; }
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${lastReport.report.exam_id}_${lastReport.report.report_id}.${ext}`;
+      a.click();
+    }
+
+    async function genKeys() {
+      const res = await fetch('/api/offline/keys', { method: 'POST' });
+      const data = await res.json();
+      document.getElementById('off-priv').value = data.authority_private_key_b64;
+      document.getElementById('off-pub').value = data.authority_public_key_b64;
+      document.getElementById('off-aes').value = data.aes_key_b64;
+    }
+
+    async function createPackage() {
+      const qs = document.getElementById('off-questions').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const res = await fetch('/api/offline/package', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          authority_private_key_b64: document.getElementById('off-priv').value.trim(),
+          aes_key_b64: document.getElementById('off-aes').value.trim(),
+          centre_id: document.getElementById('off-centre').value.trim(),
+          paper: {
+            exam_id: document.getElementById('off-exam').value.trim(),
+            title: document.getElementById('off-title').value.trim(),
+            subject: 'General',
+            duration_minutes: 120,
+            questions: qs.map((t, i) => ({ question_id: 'Q' + (i + 1), section: 'A', text: t, marks: 5.0 })),
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('off-pkg-out').textContent = 'Error: ' + (data.detail || res.statusText);
+        return;
+      }
+      lastPkgBundle = data;
+      document.getElementById('off-pkg-out').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function validatePackage() {
+      if (!lastPkgBundle) {
+        document.getElementById('off-val-out').textContent = 'Create a package first.';
+        return;
+      }
+      const res = await fetch('/api/offline/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          authority_public_key_b64: document.getElementById('off-pub').value.trim(),
+          aes_key_b64: document.getElementById('off-aes').value.trim(),
+          expected_centre_id: document.getElementById('off-expected-centre').value.trim(),
+          package: lastPkgBundle.package,
+          token: lastPkgBundle.token,
+        }),
+      });
+      const data = await res.json();
+      document.getElementById('off-val-out').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function ingestPipeline() {
+      const decoys = document.getElementById('pip-decoys').value.split('\n---\n').map(s => s.trim()).filter(Boolean);
+      const centres = document.getElementById('pip-centres').value.split(',').map(s => s.trim()).filter(Boolean);
+      const res = await fetch('/api/pipeline/ingest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          exam_id: document.getElementById('pip-exam').value.trim(),
+          subject: document.getElementById('pip-subject').value.trim(),
+          real_paper_text: document.getElementById('pip-real').value,
+          decoy_papers: decoys,
+          allowed_centres: centres,
+          delay_seconds: parseInt(document.getElementById('pip-delay').value, 10) || 10,
+        }),
+      });
+      const data = await res.json();
+      renderPipelineStatus(data);
+      loadApiKey();
+      startPolling();
+    }
+
+    async function approvePipeline(actor) {
+      const res = await fetch('/api/pipeline/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actor }),
+      });
+      renderPipelineStatus(await res.json());
+      startPolling();
+    }
+
+    function approveAsSelectedCentre() {
+      const c = document.getElementById('pip-centre-select').value.trim();
+      approvePipeline(c);
+    }
+
+    async function cancelPipeline() {
+      const res = await fetch('/api/pipeline/cancel', { method: 'POST' });
+      renderPipelineStatus(await res.json());
+    }
+
+    async function unlockCentre() {
+      const c = document.getElementById('pip-centre-select').value.trim();
+      const res = await fetch('/api/pipeline/unlock/' + encodeURIComponent(c));
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || 'Cannot unlock yet.');
+        return;
+      }
+      document.getElementById('pip-viewer').style.display = 'block';
+      document.getElementById('pip-viewer-meta').textContent =
+        `Bundle ${data.bundle_id} | Exam ${data.exam_id} | Centre ${data.centre_id} | Decoys Stripped: ${data.decoy_count_stripped} | Invisible Watermark Embedded`;
+      document.getElementById('pip-viewer-text').textContent = data.watermarked_paper;
+    }
+
+    function renderPipelineStatus(s) {
+      const box = document.getElementById('pip-status-box');
+      if (!s.active) {
+        box.innerHTML = '<p style="color:var(--muted);">No bundle ingested yet.</p>';
+        return;
+      }
+      const serversHtml = (s.share_servers || []).map(sv =>
+        `<span class="pill">${sv.server} (idx ${sv.index}): ${sv.share_preview}</span>`
+      ).join(' ');
+      let countdownHtml = '';
+      if (s.state === 'COUNTDOWN') {
+        countdownHtml = `<div class="countdown-box">Time-Lock: ${s.seconds_remaining}s remaining</div>`;
+      } else if (s.state === 'UNLOCKED') {
+        if (currentAuth.authenticated && currentAuth.role === 'sender') {
+          countdownHtml = `<div class="countdown-box" style="color:var(--ok);border-color:var(--ok);background:rgba(34,197,94,0.1);">RELEASED — Delivered to Print Centres</div>`;
+        } else {
+          countdownHtml = `<div class="countdown-box" style="color:var(--ok);border-color:var(--ok);background:rgba(34,197,94,0.1);">UNLOCKED — Ready for Centre Viewing</div>`;
+        }
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      }
+      box.innerHTML = `
+        <div><strong>Bundle:</strong> <code>${s.bundle_id}</code> | <strong>State:</strong> <span class="badge ${s.state === 'UNLOCKED' ? 'VALID' : 'SUSPICIOUS'}">${s.state}</span></div>
+        <div style="font-size:13px;color:var(--muted);margin:6px 0;">Decoys bundled: ${s.decoy_count} | Shamir: ${s.threshold}-of-${s.num_shares}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">${serversHtml}</div>
+        <div style="font-size:13px;margin-top:6px;"><strong>Recent Approvals (${s.window_seconds}s window):</strong> ${s.recent_approvals.length ? s.recent_approvals.join(', ') : 'None'}</div>
+        ${countdownHtml}
+      `;
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        const res = await fetch('/api/pipeline/status');
+        if (res.ok) renderPipelineStatus(await res.json());
+      }, 500);
+    }
+
+    async function embedWatermark() {
+      const res = await fetch('/api/watermark/embed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          centre_id: document.getElementById('wm-centre').value.trim(),
+          text: document.getElementById('wm-in').value,
+        }),
+      });
+      const data = await res.json();
+      document.getElementById('wm-out').value = data.watermarked_text || '';
+      document.getElementById('wm-trace-in').value = data.watermarked_text || '';
+    }
+
+    async function traceWatermark() {
+      const res = await fetch('/api/watermark/trace', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: document.getElementById('wm-trace-in').value }),
+      });
+      const data = await res.json();
+      document.getElementById('wm-trace-out').textContent = JSON.stringify(data, null, 2);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    checkHealth();
+    refreshAuth();
+  </script>
+</body>
+</html>
