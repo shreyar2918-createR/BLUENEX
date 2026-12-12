@@ -1,0 +1,16 @@
+{
+  "name": "CIPHERVAULT — Zero-Trust Examination Security",
+  "short_name": "CIPHERVAULT",
+  "description": "Encrypted question paper generation, dual-admin governance, trustee quorum release, AI leak forensics, and signed offline centre verification.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

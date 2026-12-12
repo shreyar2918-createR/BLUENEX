@@ -1,0 +1,200 @@
+rules_version = '2';
+
+// ===============================================================
+// GHOST PAPER — Cloud Firestore Security Rules
+// Project: ghost-paper-52668 (Cloud Firestore Standard Edition)
+// ===============================================================
+//
+// Architecture Note:
+// All writes and privileged mutations run exclusively through the FastAPI
+// backend using the Firebase Admin SDK (which bypasses Security Rules).
+// Direct web-client writes are strictly fail-closed across every path, and
+// direct client reads are restricted to least-privilege, non-confidential
+// metadata collections gated by verified Firebase Auth custom claims.
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: gp_kv_state/{docId}
+// Document ID: {namespace}__{safe_key}__{sha1_prefix}
+//   Server-only KV state store (users, cryptographic keys, answer keys,
+//   Shamir shares, split shards, encrypted payloads).
+//   Fields:
+//     - namespace: string (required)
+//     - item_key: string (required)
+//     - encrypted: int (required: 0 or 1)
+//     - nonce_b64: string | null (optional)
+//     - payload: string (required)
+//     - updated_at_utc: string (required)
+//   Client Access: None (server-only via Admin SDK).
+//
+// Server-only sensitive collections:
+//   - vaults/{id}
+//   - answer_keys/{id}
+//   - api_keys/{id}
+//   - split_shards/{id}
+//   - papers/{id}
+//   Client Access: None (server-only via Admin SDK).
+//
+// Collection: audit_logs/{logId}
+// Document ID: log_id
+// Composite Index: (resource_id ASC, timestamp_utc DESC)
+//   Fields:
+//     - log_id: string (required)
+//     - timestamp_utc: string | timestamp (required)
+//     - actor_uid: string (required)
+//     - actor_role: string (required)
+//     - action: string (required)
+//     - resource_id: string (required)
+//     - outcome: string (required)
+//     - integrity_hash: string (optional)
+//   Client Access: Read-only (get, list) for super_admin & investigation_team.
+//
+// Collection: trustee_approvals/{docId}
+// Document ID: approval/paper workflow key
+// Composite Index: (paper_id ASC, submitted_at_utc DESC)
+//   Fields:
+//     - paper_id: string (required)
+//     - exam_id: string (required)
+//     - status: string (required)
+//     - required_approvals: int (required)
+//     - total_trustees: int (required)
+//     - submitted_at_utc: string | timestamp (required)
+//   Client Access: Read-only (get, list) for trustee & super_admin.
+//
+// Collection: exams/{examId}
+// Document ID: exam_id
+//   Fields:
+//     - exam_id: string (required)
+//     - title: string (required)
+//     - subject_code: string (required)
+//     - status: string (required: 'scheduled' | 'ready' | 'active' | 'completed' | 'cancelled')
+//     - scheduled_start_utc: string | timestamp (required)
+//     - scheduled_end_utc: string | timestamp (required)
+//     - required_trustee_quorum: int (required)
+//     - paper_id: string | null (optional)
+//     - assigned_centre_ids: list<string> (required for examination_centre scoping)
+//     - release_delay_seconds: int (optional)
+//   Client Access: Read-only (get, list) for super_admin, trustee, investigation_team,
+//                  or examination_centre whose custom claim centre_id is listed in
+//                  assigned_centre_ids.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Verify caller is authenticated with Firebase Auth.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Canonical RBAC roles managed by FastAPI via Firebase Admin SDK custom claims.
+    function allowedRoles() {
+      return [
+        'super_admin',
+        'question_setter',
+        'trustee',
+        'examination_centre',
+        'investigation_team'
+      ];
+    }
+
+    // Verify caller holds a non-empty, canonical role custom claim.
+    function hasValidRole() {
+      return isAuthenticated() &&
+        ('role' in request.auth.token) &&
+        request.auth.token.role is string &&
+        request.auth.token.role.size() > 0 &&
+        request.auth.token.role in allowedRoles();
+    }
+
+    // Verify caller holds one of the specified canonical roles.
+    function hasAnyRole(roles) {
+      return hasValidRole() && request.auth.token.role in roles;
+    }
+
+    // Verify caller holds a specific canonical role.
+    function hasRole(role) {
+      return hasValidRole() && request.auth.token.role == role;
+    }
+
+    // Verify caller holds a non-empty, length-bounded centre_id custom claim.
+    function hasValidCentreId() {
+      return isAuthenticated() &&
+        ('centre_id' in request.auth.token) &&
+        request.auth.token.centre_id is string &&
+        request.auth.token.centre_id.size() > 0 &&
+        request.auth.token.centre_id.size() <= 64;
+    }
+
+    // Verify an exam document is explicitly assigned to the caller's examination centre.
+    function isAssignedExaminationCentre() {
+      return hasRole('examination_centre') &&
+        hasValidCentreId() &&
+        resource != null &&
+        ('assigned_centre_ids' in resource.data) &&
+        resource.data.assigned_centre_ids is list &&
+        request.auth.token.centre_id in resource.data.assigned_centre_ids;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Server-only KV state store (encrypted blobs, users, keys, shares, shards)
+    match /gp_kv_state/{docId} {
+      allow read, write: if false;
+    }
+
+    // 2. Server-only sensitive collections
+    match /vaults/{id} {
+      allow read, write: if false;
+    }
+
+    match /answer_keys/{id} {
+      allow read, write: if false;
+    }
+
+    match /api_keys/{id} {
+      allow read, write: if false;
+    }
+
+    match /split_shards/{id} {
+      allow read, write: if false;
+    }
+
+    match /papers/{id} {
+      allow read, write: if false;
+    }
+
+    // 3. Tamper-evident audit logs (matches composite index: resource_id ASC, timestamp_utc DESC)
+    match /audit_logs/{logId} {
+      allow get, list: if hasAnyRole(['super_admin', 'investigation_team']);
+      allow write: if false;
+    }
+
+    // 4. Trustee quorum approval metadata (matches composite index: paper_id ASC, submitted_at_utc DESC)
+    match /trustee_approvals/{docId} {
+      allow get, list: if hasAnyRole(['trustee', 'super_admin']);
+      allow write: if false;
+    }
+
+    // 5. Exam schedule metadata (scoped by role or assigned centre_id)
+    match /exams/{examId} {
+      allow get, list: if hasAnyRole(['super_admin', 'trustee', 'investigation_team']) ||
+        isAssignedExaminationCentre();
+      allow write: if false;
+    }
+
+    // 6. Default catch-all deny for all other collections and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

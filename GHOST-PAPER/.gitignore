@@ -1,0 +1,73 @@
+# Environment variables (keep .env.example templates tracked)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Firebase credentials, emulators & local state
+*firebase-adminsdk*.json
+*service-account*.json
+serviceAccountKey*.json
+*-credentials.json
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Private keys, certificates & signing secrets
+*.pem
+*.key
+*.p12
+*.pfx
+*.jwk
+*.jwks
+*.crt
+*.der
+keys/
+secrets/
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+.local_dev_kek
+
+# Python virtual environments, caches & build artifacts
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+develop-eggs/
+eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend dependencies, builds & caches
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+dist-ssr/
+*.local
+.vite/
+coverage/
+
+# OS & Editor temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/

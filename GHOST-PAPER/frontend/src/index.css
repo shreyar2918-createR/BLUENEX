@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --cv-bg: #050505;
+  --cv-surface: #151515;
+  --cv-neon: #00f56a;
+  --cv-deep: #123d2b;
+  --cv-text: #ffffff;
+  --cv-muted: #a0a0a0;
+}
+
+@layer base {
+  html {
+    background-color: #050505;
+    color: #ffffff;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #050505;
+    color: #ffffff;
+    font-family: "Space Grotesk", Inter, ui-sans-serif, system-ui, sans-serif;
+    @apply antialiased selection:bg-[#00F56A]/25 selection:text-[#00F56A];
+  }
+}
+
+/* Matrix / cyber grid pattern */
+.cv-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(0, 245, 106, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 245, 106, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.cv-grid-animate {
+  animation: cvGridDrift 24s linear infinite;
+}
+
+.cv-radial-glow {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 245, 106, 0.22) 0%,
+    rgba(18, 61, 43, 0.34) 36%,
+    rgba(5, 5, 5, 0) 72%
+  );
+}
+
+.cv-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#00F56A] px-5 py-2.5 text-xs font-bold tracking-wide text-[#050505] transition-all duration-200;
+  box-shadow: 0 0 24px rgba(0, 245, 106, 0.32);
+}
+
+.cv-btn-primary:hover:not(:disabled) {
+  background-color: #2aff87;
+  box-shadow: 0 0 36px rgba(0, 245, 106, 0.55);
+  transform: translateY(-1px);
+}
+
+.cv-btn-primary:disabled {
+  @apply cursor-not-allowed opacity-50;
+}
+
+.cv-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#223A2E] bg-[#151515] px-4 py-2 text-xs font-medium text-white transition-all duration-200;
+}
+
+.cv-btn-secondary:hover:not(:disabled) {
+  border-color: rgba(0, 245, 106, 0.55);
+  background-color: rgba(18, 61, 43, 0.35);
+  color: #00f56a;
+}
+
+.cv-card {
+  @apply rounded-2xl border border-[#22332A] bg-[#151515]/95 transition-all duration-300;
+  box-shadow: 0 12px 40px -24px rgba(0, 0, 0, 0.9);
+}
+
+.cv-card-interactive:hover {
+  border-color: rgba(0, 245, 106, 0.45);
+  transform: translateY(-2px);
+  box-shadow: 0 0 32px rgba(18, 61, 43, 0.45), 0 16px 40px -20px rgba(0, 0, 0, 0.95);
+}
+
+@keyframes cvGridDrift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 44px 44px;
+  }
+}
+
+@keyframes cvOrbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cvOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes cvFloat {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-14px) translateX(6px);
+    opacity: 0.9;
+  }
+}
+
+@keyframes cvPulseRing {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.85;
+  }
+}
+
+@keyframes cvScanSweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.6;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes cvFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+.cv-orbit-slow {
+  animation: cvOrbitSlow 28s linear infinite;
+}
+
+.cv-orbit-reverse {
+  animation: cvOrbitReverse 20s linear infinite;
+}
+
+.cv-float {
+  animation: cvFloat 7s ease-in-out infinite;
+}
+
+.cv-pulse-ring {
+  animation: cvPulseRing 4s ease-in-out infinite;
+}
+
+.cv-scan-sweep {
+  animation: cvScanSweep 4.5s ease-in-out infinite;
+}
+
+.cv-page-enter {
+  animation: cvFadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cv-grid-animate,
+  .cv-orbit-slow,
+  .cv-orbit-reverse,
+  .cv-float,
+  .cv-pulse-ring,
+  .cv-scan-sweep,
+  .cv-page-enter {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

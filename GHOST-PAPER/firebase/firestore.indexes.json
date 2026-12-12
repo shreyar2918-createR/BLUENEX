@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "audit_logs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "resource_id", "order": "ASCENDING" },
+        { "fieldPath": "timestamp_utc", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "trustee_approvals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "paper_id", "order": "ASCENDING" },
+        { "fieldPath": "submitted_at_utc", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
